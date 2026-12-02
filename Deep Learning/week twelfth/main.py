@@ -8,7 +8,7 @@ LOOK_BACK = 7
 X_train, X_test, y_train, y_test, y_scaler = data.load_data("./dataset/day.csv", LOOK_BACK)
 
 # 导入模型与训练/评估工具
-from model import BikeRNN
+from lstm import RNNLSTM
 from train import train
 from test import test
 
@@ -19,8 +19,8 @@ LR = 5e-4
 SEEDS = 3  
 
 
-torch.manual_seed(seed)
-model = BikeRNN(X_train.shape[2], 64, 2)
+torch.manual_seed(3)
+model = RNNLSTM(X_train.shape[2], 64, 2)
 criterion = nn.MSELoss()
 optimizer = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=1e-4)
 scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=EPOCHS)
@@ -36,6 +36,7 @@ test_loss = criterion(seed_pred, y_test)
 print(f"\nTest Loss (scaled MSE): {test_loss.item():.6f}")
 with open("test_loss.txt", "w") as f:
     f.write(f"Test Loss (scaled MSE): {test_loss.item():.6f}\n")
+
 
 
 y_true = y_scaler.inverse_transform(y_test.numpy())
