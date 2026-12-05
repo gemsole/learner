@@ -1,0 +1,15 @@
+# 手机控制端：可读所有设备状态，可向所有设备下发指令
+user app
+topic read tft/+/state
+topic write tft/+/cmd
+
+# 设备端：只读下发指令，只写自身状态
+user esp32
+topic read tft/+/cmd
+topic write tft/+/state
+
+# 如需更严格的逐设备隔离，可为每台设备单独建账号（用户名即设备编号），
+# 并把 esp32 段替换为：
+#   user ESP32-A1B2C3
+#   topic read tft/ESP32-A1B2C3/cmd
+#   topic write tft/ESP32-A1B2C3/state

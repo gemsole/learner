@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0F1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>青灯</title>
+<style>
+  :root{
+    --bg:#0F1115;
+    --card:#171A21;
+    --line:#2A3240;
+    --cyan:#00E5FF;
+    --text:#E8EDF5;
+    --muted:#8B95A7;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:radial-gradient(circle at 50% 38%, #1B2230 0%, #0F1115 62%);
+    color:var(--text);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+    user-select:none;
+    overflow:hidden;
+  }
+  .lamp{
+    position:relative;
+    width:min(66vw,280px);
+    height:min(66vw,280px);
+    border-radius:50%;
+    border:1px solid var(--line);
+    background:var(--card);
+    color:var(--muted);
+    font-size:clamp(22px,7vw,30px);
+    letter-spacing:.12em;
+    padding-left:.12em;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    outline:none;
+    transition:background .25s ease,color .25s ease,border-color .25s ease,
+               box-shadow .35s ease,transform .12s ease,opacity .25s ease;
+  }
+  .lamp::before{
+    content:"";
+    position:absolute;
+    inset:14px;
+    border-radius:50%;
+    border:1px solid rgba(255,255,255,.05);
+    pointer-events:none;
+  }
+  .lamp.on{
+    background:radial-gradient(circle at 50% 38%, #00E5FF 0%, #00B8D4 72%);
+    border-color:var(--cyan);
+    color:#04212A;
+    box-shadow:0 0 42px rgba(0,229,255,.55), 0 0 110px rgba(0,229,255,.26);
+  }
+  .lamp:not(.online){opacity:.45}
+  .lamp:active{transform:scale(.97)}
+  @media (prefers-reduced-motion:reduce){.lamp{transition:none}}
+</style>
+</head>
+<body>
+<button id="btn" class="lamp" type="button" aria-live="polite">
+  <span class="label">连接中</span>
+</button>
+
+<script src="./mqtt.min.js"></script>
+<script>
+  // ====== 按你的服务器修改以下 4 项，需与 include/config.h 保持一致 ======
+  const BROKER = "wss://lamp.example.com:9002/mqtt";
+  const USER = "lamp";
+  const PASS = "change-me";
+  const DEVICE = "lamp-01";
+  // ====================================================================
+
+  const btn = document.getElementById("btn");
+  const label = btn.querySelector(".label");
+  const stateTopic = `lamp/${DEVICE}/state`;
+  const cmdTopic = `lamp/${DEVICE}/cmd`;
+
+  let lampOn = null;
+  let client = null;
+
+  function render() {
+    const online = !!(client && client.connected);
+    btn.classList.toggle("online", online);
+    btn.classList.toggle("on", lampOn === true);
+    if (!online) {
+      label.textContent = "连接中";
+    } else if (lampOn === null) {
+      label.textContent = "同步中";
+    } else {
+      label.textContent = lampOn ? "关灯" : "开灯";
+    }
+    btn.setAttribute("aria-pressed", lampOn === true ? "true" : "false");
+  }
+
+  if (typeof mqtt === "undefined") {
+    label.textContent = "加载失败";
+  } else {
+    client = mqtt.connect(BROKER, {
+      clientId: "web-" + Math.random().toString(16).slice(2, 10),
+      username: USER,
+      password: PASS,
+      reconnectPeriod: 2000,
+      connectTimeout: 8000,
+      clean: true,
+    });
+
+    client.on("connect", () => {
+      client.subscribe(stateTopic, { qos: 0 });
+      render();
+    });
+    client.on("reconnect", render);
+    client.on("close", render);
+    client.on("offline", render);
+    client.on("error", render);
+
+    client.on("message", (topic, payload) => {
+      if (topic === stateTopic) {
+        lampOn = payload.toString() === "on";
+        render();
+      }
+    });
+
+    btn.addEventListener("click", () => {
+      if (!client || !client.connected) return;
+      client.publish(cmdTopic, "toggle", { qos: 0, retain: false });
+      if (navigator.vibrate) navigator.vibrate(25);
+    });
+
+    render();
+  }
+</script>
+</body>
+</html>

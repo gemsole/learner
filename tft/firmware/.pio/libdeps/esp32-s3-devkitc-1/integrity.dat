@@ -1,0 +1,5 @@
+file://libs/Adafruit_NeoPixel
+file://libs/Adafruit_ST7735
+file://libs/PubSubClient
+file://libs/Adafruit_BusIO
+file://libs/Adafruit_GFX

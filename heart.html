@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<body>
+<style>
+.heart{position:fixed;color:red;font-size:20px;pointer-events:none;animation:up 1s ease-out forwards;}
+@keyframes up{0%{opacity:1;transform:translate(0,0);}100%{opacity:0;transform:translate(0,-80px);}}
+</style>
+<script>
+document.onclick=e=>{
+  let d=document.createElement('div');
+  d.className='heart';d.innerText='❤';
+  d.style.left=e.x+'px';d.style.top=e.y+'px';
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(),1000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+[Unit]
+Description=ESP32 Lamp HTTPS static page
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=LAMP_DOMAIN=lamp.example.com
+ExecStart=/usr/bin/python3 /opt/lamp-web/lamp_http.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

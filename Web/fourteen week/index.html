@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F3ED">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231C1A1A'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%2306D6A0'/%3E%3C/svg%3E">
+  <meta name="description" content="适合课堂演示与学生练习的原生 JavaScript 事件交互练习室。">
+  <title>JavaScript 交互练习室</title>
+  <link rel="stylesheet" href="./src/styles.css">
+  <script src="./src/main.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#practice">跳到练习区</a>
+
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#top" aria-label="JavaScript 交互练习室首页">
+        <span class="brand-mark" aria-hidden="true">{&nbsp;}</span>
+        <span>事件练习室</span>
+      </a>
+      <div class="header-actions">
+        <span class="save-state" id="saveState">进度自动保存</span>
+        <button class="text-button" id="resetButton" type="button">重置进度</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero shell" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <p class="overline">HTML5 × CSS × JAVASCRIPT</p>
+        <h1 id="heroTitle">让网页<br><span class="hero-line"><span class="highlight">回应</span>你的操作。</span></h1>
+        <p class="hero-intro">单击、双击、移动鼠标、敲下键盘——每一个动作，都能成为 JavaScript 的事件。边操作，边观察，边完成挑战。</p>
+        <a class="primary-button" href="#practice">
+          开始第一项练习
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <ul class="hero-facts" aria-label="练习特点">
+          <li>4 个基础事件</li>
+          <li>即时操作反馈</li>
+          <li>核心代码提示</li>
+        </ul>
+      </div>
+
+      <aside class="event-monitor" aria-label="实时事件监视器">
+        <div class="monitor-head">
+          <span>LIVE EVENT</span>
+          <span class="monitor-status"><i aria-hidden="true"></i><span id="monitorStatus">等待操作</span></span>
+        </div>
+        <div class="monitor-display" aria-live="polite" aria-atomic="true">
+          <span class="monitor-event" id="monitorEvent">READY</span>
+          <strong class="monitor-count" id="monitorCount">00</strong>
+          <p id="monitorMessage">事件监视器已启动，去试试第一项练习吧。</p>
+        </div>
+        <ol class="event-log" id="eventLog" aria-label="最近事件记录">
+          <li><time>现在</time><span>等待第一个交互事件</span></li>
+        </ol>
+      </aside>
+    </section>
+
+    <section class="practice shell" id="practice" aria-labelledby="practiceTitle">
+      <div class="section-heading">
+        <div>
+          <p class="overline">课堂练习 / EVENT LAB</p>
+          <h2 id="practiceTitle">完成 4 个事件挑战</h2>
+        </div>
+        <div class="progress-summary">
+          <strong id="progressCount">0 / 4</strong>
+          <progress id="progressBar" max="4" value="0" aria-label="练习完成进度">0 / 4</progress>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <aside class="task-sidebar">
+          <p class="sidebar-label">练习目录</p>
+          <div class="task-list" role="tablist" aria-label="事件练习目录" aria-orientation="vertical">
+            <button class="task-tab" id="tab-click" type="button" role="tab" aria-selected="true" aria-controls="panel-click" tabindex="0" data-exercise="click">
+              <span class="tab-number">01</span>
+              <span class="tab-copy"><strong>单击事件</strong><small>click</small></span>
+              <span class="tab-state" id="state-click">待完成</span>
+            </button>
+            <button class="task-tab" id="tab-dblclick" type="button" role="tab" aria-selected="false" aria-controls="panel-dblclick" tabindex="-1" data-exercise="dblclick">
+              <span class="tab-number">02</span>
+              <span class="tab-copy"><strong>双击事件</strong><small>dblclick</small></span>
+              <span class="tab-state" id="state-dblclick">待完成</span>
+            </button>
+            <button class="task-tab" id="tab-mouse" type="button" role="tab" aria-selected="false" aria-controls="panel-mouse" tabindex="-1" data-exercise="mouse">
+              <span class="tab-number">03</span>
+              <span class="tab-copy"><strong>鼠标事件</strong><small>mouseenter / leave</small></span>
+              <span class="tab-state" id="state-mouse">待完成</span>
+            </button>
+            <button class="task-tab" id="tab-keyboard" type="button" role="tab" aria-selected="false" aria-controls="panel-keyboard" tabindex="-1" data-exercise="keyboard">
+              <span class="tab-number">04</span>
+              <span class="tab-copy"><strong>键盘与输入</strong><small>input / keydown</small></span>
+              <span class="tab-state" id="state-keyboard">待完成</span>
+            </button>
+          </div>
+          <div class="sidebar-note">
+            <strong>练习方法</strong>
+            <p>先完成任务，再展开代码提示。观察事件名称、触发条件和页面变化之间的关系。</p>
+          </div>
+        </aside>
+
+        <div class="exercise-area">
+          <article class="exercise-panel" id="panel-click" role="tabpanel" aria-labelledby="tab-click" data-panel="click">
+            <header class="exercise-header">
+              <p class="exercise-kicker">实验 01 / CLICK</p>
+              <h3 tabindex="-1">单击，让页面回应</h3>
+              <p>每单击一次按钮，计数加 1；每满 5 次，按钮颜色变化一次。</p>
+              <p class="mission"><strong>本项任务</strong>：累计单击 3 次。</p>
+            </header>
+            <div class="demo-stage click-stage">
+              <p class="stage-caption">观察按钮的颜色、文字和右侧事件监视器</p>
+              <button class="click-target" id="clickTarget" type="button">点我一下</button>
+              <p class="stage-feedback" id="clickFeedback" aria-live="polite">还没有点击，当前计数为 0。</p>
+            </div>
+            <details class="code-hint">
+              <summary>查看核心代码</summary>
+              <div class="code-wrap">
+                <p>思路：先选中按钮，再监听 <code>click</code> 事件，最后修改文字。</p>
+                <pre><code>const button = document.querySelector('#clickTarget');
+let count = 0;
+
+button.addEventListener('click', () =&gt; {
+  count += 1;
+  button.textContent = `点击了 ${count} 次`;
+});</code></pre>
+              </div>
+            </details>
+            <footer class="exercise-footer">
+              <p class="task-status" id="status-click">还差 3 次单击</p>
+              <button class="next-exercise" type="button" data-next="dblclick">下一项：双击事件</button>
+            </footer>
+          </article>
+
+          <article class="exercise-panel" id="panel-dblclick" role="tabpanel" aria-labelledby="tab-dblclick" data-panel="dblclick" hidden>
+            <header class="exercise-header">
+              <p class="exercise-kicker">实验 02 / DOUBLE CLICK</p>
+              <h3 tabindex="-1">双击，切换元素状态</h3>
+              <p>双击下方色块，让它在方形与圆形之间切换。</p>
+              <p class="mission"><strong>本项任务</strong>：成功双击 2 次。</p>
+            </header>
+            <div class="demo-stage double-stage">
+              <p class="stage-caption">快速连续点击色块两次，才会触发双击事件</p>
+              <button class="double-target" id="doubleTarget" type="button" aria-label="双击切换形状">双击我</button>
+              <p class="stage-feedback" id="doubleFeedback" aria-live="polite">当前是方形，等待双击。</p>
+            </div>
+            <details class="code-hint">
+              <summary>查看核心代码</summary>
+              <div class="code-wrap">
+                <p>思路：监听 <code>dblclick</code>，用 <code>classList.toggle()</code> 切换样式类。</p>
+                <pre><code>const box = document.querySelector('#doubleTarget');
+
+box.addEventListener('dblclick', () =&gt; {
+  box.classList.toggle('is-round');
+});</code></pre>
+              </div>
+            </details>
+            <footer class="exercise-footer">
+              <p class="task-status" id="status-dblclick">还差 2 次双击</p>
+              <button class="next-exercise" type="button" data-next="mouse">下一项：鼠标事件</button>
+            </footer>
+          </article>
+
+          <article class="exercise-panel" id="panel-mouse" role="tabpanel" aria-labelledby="tab-mouse" data-panel="mouse" hidden>
+            <header class="exercise-header">
+              <p class="exercise-kicker">实验 03 / MOUSE ENTER &amp; LEAVE</p>
+              <h3 tabindex="-1">移入移出，捕捉鼠标位置</h3>
+              <p>把鼠标移入下方区域，再移出来，观察两种事件的不同反馈。</p>
+              <p class="mission"><strong>本项任务</strong>：完成一次“移入 → 移出”。触屏设备可轻触两次。</p>
+            </header>
+            <div class="demo-stage mouse-stage">
+              <p class="stage-caption">鼠标、触屏和键盘都能完成：聚焦区域后按 Enter 也可以切换</p>
+              <button class="mouse-target" id="mouseTarget" type="button" aria-pressed="false">
+                <span id="mouseTargetTitle">鼠标移入这里</span>
+                <small id="mouseTargetHint">然后再移出去</small>
+              </button>
+              <p class="stage-feedback" id="mouseFeedback" aria-live="polite">等待 mouseenter 事件。</p>
+            </div>
+            <details class="code-hint">
+              <summary>查看核心代码</summary>
+              <div class="code-wrap">
+                <p>思路：分别监听 <code>mouseenter</code> 和 <code>mouseleave</code>，执行不同的页面修改。</p>
+                <pre><code>const target = document.querySelector('#mouseTarget');
+
+target.addEventListener('mouseenter', () =&gt; {
+  target.textContent = '鼠标已移入';
+});
+
+target.addEventListener('mouseleave', () =&gt; {
+  target.textContent = '鼠标已移出';
+});</code></pre>
+              </div>
+            </details>
+            <footer class="exercise-footer">
+              <p class="task-status" id="status-mouse">等待一次完整的移入与移出</p>
+              <button class="next-exercise" type="button" data-next="keyboard">下一项：键盘与输入</button>
+            </footer>
+          </article>
+
+          <article class="exercise-panel" id="panel-keyboard" role="tabpanel" aria-labelledby="tab-keyboard" data-panel="keyboard" hidden>
+            <header class="exercise-header">
+              <p class="exercise-kicker">实验 04 / INPUT &amp; KEYDOWN</p>
+              <h3 tabindex="-1">输入内容，让页面认识你</h3>
+              <p>输入时页面会同步显示内容；按 Enter 或点击按钮后，会生成一句问候。</p>
+              <p class="mission"><strong>本项任务</strong>：输入至少 2 个字符，再按 Enter 或点击“发送问候”。</p>
+            </header>
+            <div class="demo-stage keyboard-stage">
+              <form id="greetingForm" novalidate>
+                <label for="nameInput">你的名字或昵称</label>
+                <div class="input-row">
+                  <input id="nameInput" name="name" type="text" maxlength="12" autocomplete="off" placeholder="例如：小程" aria-describedby="inputHelp inputError">
+                  <button class="submit-button" type="submit">发送问候</button>
+                </div>
+                <div class="input-meta">
+                  <p class="input-help" id="inputHelp">2—12 个字符，输入内容仅用于当前页面反馈。</p>
+                  <span class="char-count" id="charCount" aria-live="polite">0 / 12</span>
+                </div>
+                <p class="input-error" id="inputError" role="alert"></p>
+              </form>
+              <div class="keyboard-output">
+                <div class="key-readout"><span>最后按键</span><kbd id="keyReadout">—</kbd></div>
+                <p class="live-copy">实时输入：<strong id="inputMirror">等待输入</strong></p>
+                <p class="greeting" id="greetingOutput" aria-live="polite">你好，未知的朋友！</p>
+              </div>
+            </div>
+            <details class="code-hint">
+              <summary>查看核心代码</summary>
+              <div class="code-wrap">
+                <p>思路：<code>input</code> 负责同步内容，<code>submit</code> 负责提交；记得阻止表单默认跳转。</p>
+                <pre><code>const input = document.querySelector('#nameInput');
+const form = document.querySelector('#greetingForm');
+const output = document.querySelector('#inputMirror');
+
+input.addEventListener('input', (event) =&gt; {
+  output.textContent = event.target.value;
+});
+
+form.addEventListener('submit', (event) =&gt; {
+  event.preventDefault();
+  // 读取 input.value，并显示问候
+});</code></pre>
+              </div>
+            </details>
+            <footer class="exercise-footer">
+              <p class="task-status" id="status-keyboard">等待输入有效内容并提交</p>
+              <a class="next-exercise" href="#event-reference">查看事件速查表</a>
+            </footer>
+          </article>
+
+          <section class="completion-banner" id="completionBanner" aria-labelledby="completionTitle" hidden>
+            <div>
+              <p class="overline">CHALLENGE COMPLETE</p>
+              <h3 id="completionTitle">四项挑战全部完成！</h3>
+              <p>你已经让网页回应了鼠标与键盘。接下来，试着修改文字、颜色和触发次数，做出自己的版本。</p>
+            </div>
+            <button class="dark-button" id="practiceAgainButton" type="button">再练一次</button>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="reference-section shell" id="event-reference" aria-labelledby="referenceTitle">
+      <div class="reference-heading">
+        <p class="overline">课后速查</p>
+        <h2 id="referenceTitle">事件 = 操作发生后，网页收到的信号</h2>
+        <p>选中元素，监听事件，再在回调函数里修改页面。这就是本页所有交互的基本结构。</p>
+      </div>
+      <dl class="event-reference">
+        <div><dt><code>click</code></dt><dd>单击元素时触发</dd><dd>按钮、菜单、计数器</dd></div>
+        <div><dt><code>dblclick</code></dt><dd>快速双击元素时触发</dd><dd>编辑、切换状态</dd></div>
+        <div><dt><code>mouseenter</code></dt><dd>鼠标进入元素时触发</dd><dd>提示、预览、高亮</dd></div>
+        <div><dt><code>mouseleave</code></dt><dd>鼠标离开元素时触发</dd><dd>关闭提示、还原样式</dd></div>
+        <div><dt><code>input</code></dt><dd>输入内容发生变化时触发</dd><dd>实时搜索、字数统计</dd></div>
+        <div><dt><code>keydown</code></dt><dd>按下键盘按键时触发</dd><dd>快捷键、按键反馈</dd></div>
+      </dl>
+      <div class="extension-task">
+        <strong>拓展挑战</strong>
+        <p>把单击任务改成“每点击 5 次换一次颜色”，或为输入框增加实时字数统计。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <p>原生 HTML5 / CSS / JavaScript · 无需安装依赖</p>
+      <p>练习进度仅保存在当前浏览器，不会跨设备同步。</p>
+      <a href="#top">回到顶部 ↑</a>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

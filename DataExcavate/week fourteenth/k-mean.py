@@ -4,7 +4,7 @@ from sklearn.cluster import KMeans
 from PIL import Image
 
 # 1. 读取图片
-img = Image.open("img.png").convert("RGB")
+img = Image.open("image.png").convert("RGB")
 img = img.resize((100, 100))  # 固定100*100像素
 img_array = np.array(img)
 h, w, c = img_array.shape
@@ -37,5 +37,5 @@ plt.imshow(seg_img)
 plt.axis("off")
 
 plt.tight_layout()
-plt.savefig("k-mean.png")
+plt.savefig("k-mean-image.png")
 plt.show()

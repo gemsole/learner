@@ -1,0 +1,16 @@
+# 垃圾检测数据集配置（YOLOv8）
+# 数据来源：trash/TrashNet++-jCDBig/YOLO Formet
+path: trash/TrashNet++-jCDBig/YOLO Formet
+train: train/images
+val: valid/images
+test: test/images
+
+nc: 7
+names:
+  0: Cable
+  1: E-waste
+  2: Glass
+  3: Medical Waste
+  4: Metal
+  5: Plastics
+  6: can

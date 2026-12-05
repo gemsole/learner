@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0F14">
+<title>ESP32 灯光控制台</title>
+<style>
+  :root {
+    --bg: #0A0F14;
+    --panel: #141B23;
+    --panel-2: #1B242E;
+    --line: rgba(255, 255, 255, 0.09);
+    --text: #E7EEF6;
+    --muted: #8FA3B8;
+    --dim: #6F8296;
+    --cyan: #22D3EE;
+    --green: #22C55E;
+    --blue: #3B82F6;
+    --gray: #6B7280;
+    --danger: #EF5B4C;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 460px; margin: 0 auto; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: .02em; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px;
+    white-space: nowrap;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gray); }
+  .dot.on { background: var(--green); }
+  .dot.off { background: var(--danger); }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+  }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .label { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: block; }
+  input {
+    flex: 1; min-width: 0;
+    background: #0F1620; color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; font: 500 13px/1.4 ui-monospace, "SF Mono", Consolas, monospace;
+    letter-spacing: .02em;
+  }
+  input:focus { outline: none; border-color: rgba(34, 211, 238, .55); }
+  .ghost {
+    flex: none; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--panel-2); color: var(--text);
+    padding: 10px 14px; font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .ghost:active { opacity: .75; }
+
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn {
+    position: relative;
+    display: flex; align-items: center; gap: 8px;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 16px 14px;
+    color: var(--text); font: 500 15px/1 -apple-system, "PingFang SC", sans-serif;
+    cursor: pointer; transition: border-color .12s, transform .12s;
+  }
+  .btn:active { transform: scale(.985); }
+  .btn .led { width: 11px; height: 11px; border-radius: 50%; flex: none; box-shadow: 0 0 0 3px rgba(255,255,255,.04); }
+  .btn[data-action="off"] .led { background: var(--gray); }
+  .btn[data-action="cyan"] .led { background: var(--cyan); }
+  .btn[data-action="green"] .led { background: var(--green); }
+  .btn[data-action="blue"] .led { background: var(--blue); }
+  .btn.active { border-color: rgba(255, 255, 255, .32); }
+  .btn.active[data-action="cyan"] { border-color: var(--cyan); }
+  .btn.active[data-action="green"] { border-color: var(--green); }
+  .btn.active[data-action="blue"] { border-color: var(--blue); }
+  .btn.pending { opacity: .72; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .stat { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .stat .k { font-size: 12px; color: var(--muted); }
+  .stat .v { font: 600 16px/1.2 ui-monospace, "SF Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .stat .v.cyan { color: var(--cyan); }
+  .stat .v.green { color: var(--green); }
+  .stat .v.blue { color: var(--blue); }
+  .stat .v.gray { color: #9AA3AF; }
+
+  .meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .meta b { color: var(--text); font-weight: 500; }
+  .divider { height: 1px; background: var(--line); margin: 12px 0; }
+  .topic { font: 11px/1.5 ui-monospace, Consolas, monospace; color: var(--dim); word-break: break-all; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 12px);
+    background: #1E2A36; border: 1px solid var(--line); color: var(--text);
+    font-size: 13px; padding: 10px 16px; border-radius: 999px;
+    opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s;
+    white-space: nowrap; z-index: 9;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.err { border-color: rgba(239, 91, 76, .6); color: #FFD8D3; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>灯光控制台</h1>
+    <span class="badge"><span class="dot" id="connDot"></span><span id="connText">连接中</span></span>
+  </header>
+
+  <section class="card">
+    <label class="label" for="deviceId">目标设备编号</label>
+    <div class="row">
+      <input id="deviceId" autocomplete="off" spellcheck="false" placeholder="ESP32-XXXXXX">
+      <button class="ghost" id="applyBtn">切换</button>
+    </div>
+    <div class="divider"></div>
+    <div class="meta"><span>设备状态</span><b id="onlineText">未知</b></div>
+  </section>
+
+  <section class="actions" id="actions">
+    <button class="btn" data-action="off"><span class="led"></span>关灯</button>
+    <button class="btn" data-action="cyan"><span class="led"></span>青色灯</button>
+    <button class="btn" data-action="green"><span class="led"></span>绿色灯</button>
+    <button class="btn" data-action="blue"><span class="led"></span>蓝色灯</button>
+  </section>
+
+  <section class="card" style="margin-top:12px">
+    <div class="meta" style="margin-bottom:10px"><span>累计次数</span><b id="ackText">等待回读</b></div>
+    <div class="stats">
+      <div class="stat"><span class="k">青色点亮</span><span class="v cyan" id="c-cyan">0</span></div>
+      <div class="stat"><span class="k">绿色点亮</span><span class="v green" id="c-green">0</span></div>
+      <div class="stat"><span class="k">蓝色点亮</span><span class="v blue" id="c-blue">0</span></div>
+      <div class="stat"><span class="k">灯光熄灭</span><span class="v gray" id="c-off">0</span></div>
+    </div>
+    <div class="divider"></div>
+    <div class="meta"><span>当前 WiFi</span><b id="wifiText">-</b></div>
+    <div class="meta" style="margin-top:6px"><span>信号强度</span><b id="rssiText">-</b></div>
+  </section>
+
+  <p class="topic" id="topicText"></p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="./mqtt.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ==================== 部署后修改这里 ====================
+  var CONFIG = {
+    brokerUrl: 'wss://your-domain.com:8084/mqtt', // 手机走 WSS；局域网调试可改 ws://IP:8083/mqtt
+    username: 'app',
+    password: 'blank',
+    topicPrefix: 'tft'
+  };
+  // ======================================================
+
+  var $ = function (id) { return document.getElementById(id); };
+  var deviceInput = $('deviceId');
+  var connDot = $('connDot');
+  var connText = $('connText');
+  var onlineText = $('onlineText');
+  var ackText = $('ackText');
+  var wifiText = $('wifiText');
+  var rssiText = $('rssiText');
+  var toastEl = $('toast');
+  var client = null;
+  var currentDevice = '';
+  var seq = 0;
+  var pendingSeq = 0;
+  var pendingTimer = null;
+  var toastTimer = null;
+
+  function toast(msg, isErr) {
+    toastEl.textContent = msg;
+    toastEl.className = 'toast show' + (isErr ? ' err' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.className = 'toast'; }, 2200);
+  }
+
+  function cmdTopic() { return CONFIG.topicPrefix + '/' + currentDevice + '/cmd'; }
+  function stateTopic() { return CONFIG.topicPrefix + '/' + currentDevice + '/state'; }
+
+  function setConnected(ok, text) {
+    connDot.className = 'dot ' + (ok ? 'on' : 'off');
+    connText.textContent = text;
+    document.querySelectorAll('.btn').forEach(function (b) { b.disabled = !ok; });
+  }
+
+  function clearReadout() {
+    ['cyan', 'green', 'blue', 'off'].forEach(function (k) { $('c-' + k).textContent = '0'; });
+    onlineText.textContent = '未知';
+    wifiText.textContent = '-';
+    rssiText.textContent = '-';
+    ackText.textContent = '等待回读';
+  }
+
+  function renderState(data) {
+    if (!data || data.id !== currentDevice) return;
+
+    var online = data.online === true;
+    onlineText.textContent = online ? '在线' : '离线';
+    onlineText.style.color = online ? 'var(--green)' : 'var(--danger)';
+
+    if (data.counts) {
+      ['cyan', 'green', 'blue', 'off'].forEach(function (k) {
+        var el = $('c-' + k);
+        el.textContent = Number(data.counts[k] || 0);
+      });
+    }
+    wifiText.textContent = data.wifi || '-';
+    rssiText.textContent = (typeof data.rssi === 'number') ? data.rssi + ' dBm' : '-';
+
+    document.querySelectorAll('.btn').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.action === data.action);
+    });
+
+    if (pendingSeq && data.seq === pendingSeq) {
+      clearTimeout(pendingTimer);
+      pendingSeq = 0;
+      ackText.textContent = '已执行';
+      document.querySelectorAll('.btn').forEach(function (b) { b.classList.remove('pending'); });
+      toast('设备已执行');
+    }
+  }
+
+  function subscribeDevice() {
+    if (!client || !client.connected) return;
+    if (currentDevice) client.unsubscribe(CONFIG.topicPrefix + '/' + currentDevice + '/state');
+    currentDevice = deviceInput.value.trim().toUpperCase();
+    if (!currentDevice) return;
+    localStorage.setItem('tft.deviceId', currentDevice);
+    client.subscribe(stateTopic(), { qos: 1 });
+    $('topicText').textContent = '订阅 ' + stateTopic() + ' · 发布 ' + cmdTopic();
+    clearReadout();
+    client.publish(cmdTopic(), JSON.stringify({ action: 'status', seq: 0 }), { qos: 1 });
+  }
+
+  function sendAction(action) {
+    if (!client || !client.connected) {
+      toast('MQTT 未连接', true);
+      return;
+    }
+    if (!currentDevice) {
+      toast('请先填写设备编号', true);
+      return;
+    }
+    seq += 1;
+    pendingSeq = seq;
+    ackText.textContent = '下发中…';
+    document.querySelectorAll('.btn').forEach(function (b) {
+      b.classList.toggle('pending', b.dataset.action === action);
+    });
+    client.publish(cmdTopic(), JSON.stringify({ action: action, seq: seq }), { qos: 1 });
+    clearTimeout(pendingTimer);
+    pendingTimer = setTimeout(function () {
+      if (pendingSeq === seq) {
+        pendingSeq = 0;
+        ackText.textContent = '回读超时';
+        document.querySelectorAll('.btn').forEach(function (b) { b.classList.remove('pending'); });
+        toast('设备未响应，检查是否在线', true);
+      }
+    }, 6000);
+  }
+
+  function connect() {
+    if (typeof mqtt === 'undefined') {
+      setConnected(false, 'MQTT 库加载失败');
+      toast('请检查网络后刷新页面', true);
+      return;
+    }
+    setConnected(false, '连接中');
+    client = mqtt.connect(CONFIG.brokerUrl, {
+      username: CONFIG.username,
+      password: CONFIG.password,
+      clientId: 'web-' + Math.random().toString(16).slice(2, 10),
+      clean: true,
+      reconnectPeriod: 3000,
+      connectTimeout: 10000,
+      keepalive: 30
+    });
+
+    client.on('connect', function () {
+      setConnected(true, '已连接');
+      subscribeDevice();
+    });
+
+    client.on('reconnect', function () { setConnected(false, '重连中'); });
+    client.on('close', function () { setConnected(false, '已断开'); });
+    client.on('error', function (err) {
+      setConnected(false, '连接错误');
+      console.error(err);
+    });
+
+    client.on('message', function (topic, payload) {
+      try {
+        renderState(JSON.parse(payload.toString()));
+      } catch (e) {
+        console.warn('非法状态负载', e);
+      }
+    });
+  }
+
+  document.querySelectorAll('.btn').forEach(function (btn) {
+    btn.addEventListener('click', function () { sendAction(btn.dataset.action); });
+  });
+
+  $('applyBtn').addEventListener('click', subscribeDevice);
+  deviceInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') subscribeDevice();
+  });
+
+  deviceInput.value = localStorage.getItem('tft.deviceId') || 'ESP32-A1B2C3';
+  currentDevice = deviceInput.value.trim().toUpperCase();
+  $('topicText').textContent = '正在连接 ' + CONFIG.brokerUrl;
+  connect();
+})();
+</script>
+</body>
+</html>
